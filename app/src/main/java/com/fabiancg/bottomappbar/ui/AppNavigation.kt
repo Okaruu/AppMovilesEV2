@@ -5,6 +5,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
@@ -129,7 +131,10 @@ fun AppNavigation(vm: AppViewModel) {
             NavHost(
                 navController = nav,
                 startDestination = Routes.HOME,
-                modifier = Modifier.padding(inner),
+                modifier = Modifier
+                    .padding(inner)
+                    .consumeWindowInsets(inner)
+                    .imePadding(),
                 // ANIMACIONES de transición entre pantallas
                 enterTransition = { fadeIn(tween(250)) + slideInHorizontally(tween(250)) { it / 10 } },
                 exitTransition = { fadeOut(tween(180)) },
