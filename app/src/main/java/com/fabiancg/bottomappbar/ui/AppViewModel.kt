@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import com.fabiancg.bottomappbar.data.Categoria
 import com.fabiancg.bottomappbar.data.Conversacion
 import com.fabiancg.bottomappbar.data.DocumentRepository
@@ -44,6 +46,9 @@ class AppViewModel : ViewModel() {
     val notificaciones = MessageRepository.notificaciones
     val contactos = MessageRepository.contactos
     val documentos = DocumentRepository.documentos
+        init {
+        viewModelScope.launch { TicketRepository.syncFromServer() }
+    }
 
     fun login(email: String, password: String): String? {
         Validators.email(email)?.let { return it }

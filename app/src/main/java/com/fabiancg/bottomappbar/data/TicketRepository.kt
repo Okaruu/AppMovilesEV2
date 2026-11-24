@@ -10,6 +10,11 @@ import com.fabiancg.bottomappbar.data.EstadoTicket.SOLUCIONADO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.google.gson.Gson
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 object TicketRepository {
 
@@ -27,6 +32,30 @@ object TicketRepository {
     private data class Result(val error: String?, val ticket: Ticket?)
 
     private fun now() = System.currentTimeMillis()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val gson = Gson()
+
+    private fun push(t: Ticket) {
+        scope.launch {
+            try {
+                ApiClient.ticketApi.guardar(
+                    t.id.toLong(),
+                    RemoteTicket(t.id.toLong(), t.titulo, t.estado.name, t.solicitanteId, gson.toJson(t))
+                )
+            } catch (_: Exception) { /* sin backend: la app sigue en local */ }
+        }
+    }
+
+    suspend fun syncFromServer() {
+        try {
+            val remotos = ApiClient.ticketApi.listar()
+            if (remotos.isEmpty()) {
+                _tickets.value.forEach { push(it) }
+            } else {
+                _tickets.value = remotos.map { gson.fromJson(it.datos, Ticket::class.java) }
+            }
+        } catch (_: Exception) { }
+    }
 
     private fun mutate(ticketId: Int, block: (Ticket) -> Outcome): Result {
         val result = synchronized(lock) {
@@ -44,9 +73,13 @@ object TicketRepository {
                 }
             }
         }
-        if (result.error == null) StoreEvents.changed()
+        if (result.error == null) {
+            StoreEvents.changed()
+            result.ticket?.let { push(it) }
+        }
         return result
     }
+
 
     private fun log(user: User, text: String) = HistorialItem(now(), user.id, text)
 
@@ -83,6 +116,7 @@ object TicketRepository {
             nuevo
         }
         StoreEvents.changed()
+        push(ticket)
         MessageRepository.notifyAdmins(
             "Nuevo reporte ${ticket.codigo} · prioridad ${prioridadInicial.label}", "${ticket.titulo} · ${user.nombre}",
             TipoNotificacion.TICKET, ticketId = ticket.id, deUserId = user.id

@@ -23,3 +23,5 @@ GUIA_MPAZ_TICKET.md
 CAMBIOS_Y_FUNCIONALIDADES_MPAZ_TICKET.txt
 *.bundle
 subir_a_github.bat
+backend/data/*.db
+backend/target/
