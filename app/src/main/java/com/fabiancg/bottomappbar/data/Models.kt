@@ -266,13 +266,41 @@ object Security {
 }
 
 object Validators {
-    private val emailRegex = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
+    private val emailLocalRegex = Regex("^[A-Za-z0-9._%+-]+$")
+    private val emailLabelRegex = Regex("^[A-Za-z0-9-]+$")
+    private val emailTldRegex   = Regex("^[A-Za-z]{2,}$")
     private val nombreRegex = Regex("^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' ]+$")
+
+    private const val EMAIL_MAX = 254
+    private const val EMAIL_LOCAL_MAX = 64
+    private const val EMAIL_LABEL_MAX = 63
 
     fun email(value: String): String? = when {
         value.isBlank() -> "Ingresa tu correo"
-        !emailRegex.matches(value.trim()) -> "Correo no válido (ej: nombre@demo.cl)"
+        !esEmailValido(value) -> "Correo no válido (ej: nombre@demo.cl)"
         else -> null
+    }
+
+    fun esEmailValido(value: String): Boolean {
+        val v = value.trim()
+        if (v.isEmpty() || v.length > EMAIL_MAX) return false
+
+        val partes = v.split("@")
+        if (partes.size != 2) return false
+        val (local, dominio) = partes
+
+        if (local.isEmpty() || local.length > EMAIL_LOCAL_MAX) return false
+        if (!emailLocalRegex.matches(local)) return false
+        if (local.startsWith(".") || local.endsWith(".") || local.contains("..")) return false
+
+        val etiquetas = dominio.split(".")
+        if (etiquetas.size < 2) return false
+        val etiquetasOk = etiquetas.all {
+            it.isNotEmpty() && it.length <= EMAIL_LABEL_MAX &&
+                    emailLabelRegex.matches(it) && !it.startsWith("-") && !it.endsWith("-")
+        }
+        return etiquetasOk && emailTldRegex.matches(etiquetas.last())
     }
 
     fun nombre(value: String): String? = when {
