@@ -145,3 +145,8 @@ Para volver a los datos iniciales: **Restablecer datos de demostración** (panta
 
 - Se genera en Android Studio: **Build → Generate Signed App Bundle / APK → APK → release**.
 - El keystore (`.jks`) y sus contraseñas **no** se incluyen en el repositorio.
+- 
+## API externa
+
+- `GET https://api.open-meteo.com/v1/forecast?latitude=-33.59&longitude=-70.70&current=temperature_2m`
+- Muestra la temperatura de San Bernardo en el inicio. Datos: Open-Meteo.com
