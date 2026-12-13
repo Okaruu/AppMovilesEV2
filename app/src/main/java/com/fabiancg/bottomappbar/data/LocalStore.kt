@@ -16,6 +16,18 @@ object LocalStore {
     private var prefs: SharedPreferences? = null
     private var appContext: Context? = null
 
+
+    private const val KEY_PENDING = "pending_ticket_ids"
+
+    fun pendingIds(): Set<Int> =
+        prefs?.getStringSet(KEY_PENDING, emptySet()).orEmpty().map { it.toInt() }.toSet()
+
+    @Synchronized
+    fun setPending(id: Int, pending: Boolean) {
+        val ids = prefs?.getStringSet(KEY_PENDING, emptySet()).orEmpty().toMutableSet()
+        if (pending) ids.add(id.toString()) else ids.remove(id.toString())
+        prefs?.edit()?.putStringSet(KEY_PENDING, ids)?.apply()
+    }
     fun init(context: Context) {
         if (prefs != null) return
         appContext = context.applicationContext
@@ -69,6 +81,8 @@ object LocalStore {
             resetAll()
         }
     }
+
+
 
 
     fun resetAll() {

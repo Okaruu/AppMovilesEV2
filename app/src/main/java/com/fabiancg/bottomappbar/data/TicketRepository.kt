@@ -36,25 +36,42 @@ object TicketRepository {
     private val gson = Gson()
 
     private fun push(t: Ticket) {
-        scope.launch {
-            try {
-                ApiClient.ticketApi.guardar(
-                    t.id.toLong(),
-                    RemoteTicket(t.id.toLong(), t.titulo, t.estado.name, t.solicitanteId, gson.toJson(t))
-                )
-            } catch (_: Exception) { /* sin backend: la app sigue en local */ }
+        LocalStore.setPending(t.id, true)
+        scope.launch { upload(t) }
+    }
+
+    private suspend fun upload(t: Ticket) {
+        try {
+            ApiClient.ticketApi.guardar(
+                t.id.toLong(),
+                RemoteTicket(t.id.toLong(), t.titulo, t.estado.name, t.solicitanteId, gson.toJson(t))
+            )
+            if (_tickets.value.firstOrNull { it.id == t.id } == t) LocalStore.setPending(t.id, false)
+        } catch (e: Exception) {
+            android.util.Log.e("Sync", "No se pudo subir el ticket ${t.id}", e)
         }
     }
 
     suspend fun syncFromServer() {
         try {
+            val porSubir = LocalStore.pendingIds()
+            _tickets.value.filter { it.id in porSubir }.forEach { upload(it) }
+
             val remotos = ApiClient.ticketApi.listar()
-            if (remotos.isEmpty()) {
-                _tickets.value.forEach { push(it) }
-            } else {
-                _tickets.value = remotos.map { gson.fromJson(it.datos, Ticket::class.java) }
+            val servidor = remotos.map { gson.fromJson(it.datos, Ticket::class.java) }
+            val faltantes = synchronized(lock) {
+                val pendientes = LocalStore.pendingIds()
+                val idsServidor = servidor.map { it.id }.toSet()
+                val locales = _tickets.value.filter { it.id in pendientes || it.id !in idsServidor }
+                val idsLocales = locales.map { it.id }.toSet()
+                _tickets.value = servidor.filterNot { it.id in idsLocales } + locales
+                locales
             }
-        } catch (_: Exception) { }
+            StoreEvents.changed()
+            faltantes.forEach { push(it) }
+        } catch (e: Exception) {
+            android.util.Log.e("Sync", "No se pudo sincronizar", e)
+        }
     }
 
     private fun mutate(ticketId: Int, block: (Ticket) -> Outcome): Result {
