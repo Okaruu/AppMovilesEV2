@@ -58,6 +58,7 @@ import com.fabiancg.bottomappbar.data.Stats
 import com.fabiancg.bottomappbar.data.User
 import com.fabiancg.bottomappbar.ui.AppViewModel
 import com.fabiancg.bottomappbar.ui.Routes
+import com.fabiancg.bottomappbar.ui.components.WeatherCard
 import com.fabiancg.bottomappbar.ui.components.BarRow
 import com.fabiancg.bottomappbar.ui.components.EmergencyBanner
 import com.fabiancg.bottomappbar.ui.components.PageHeader
@@ -76,10 +77,33 @@ fun HomeScreen(vm: AppViewModel, onOpenTicket: (Int) -> Unit, onNavigate: (Strin
     when (vm.currentUser?.role) {
         Role.ADMIN -> AdminHome(vm, onNavigate)
         Role.RESPONSABLE -> AssignedTicketsScreen(vm, onOpenTicket)
+        Role.DIRECTOR -> DirectorHome(vm, onNavigate)
         else -> FuncionarioHome(vm, onOpenTicket, onNavigate)
+
     }
 }
 
+@Composable
+private fun DirectorHome(vm: AppViewModel, onNavigate: (String) -> Unit) {
+    val user = vm.currentUser ?: return
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        PageHeader("Hola, ${user.nombre.substringBefore(" ")}", "Vista de dirección · solo lectura")
+
+        WeatherCard()
+
+        SectionCard("Accesos rápidos") {
+            QuickLink(Icons.AutoMirrored.Filled.ViewList, "Ver reportes", "Todos los reportes") { onNavigate(Routes.REPORTS) }
+            QuickLink(Icons.Filled.AdminPanelSettings, "Panel de resumen", "Estadísticas y PDF") { onNavigate(Routes.ADMIN_PANEL) }
+        }
+    }
+}
 @Composable
 private fun FuncionarioHome(vm: AppViewModel, onOpenTicket: (Int) -> Unit, onNavigate: (String) -> Unit) {
     val user = vm.currentUser
@@ -102,6 +126,7 @@ private fun FuncionarioHome(vm: AppViewModel, onOpenTicket: (Int) -> Unit, onNav
         AnimatedVisibility(visible, enter = fadeIn() + expandVertically()) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 HeroCard(user)
+                WeatherCard()
 
                 if (user != null) {
                     val activos = mios.count { it.estado.enCurso }
@@ -237,6 +262,8 @@ private fun AdminHome(vm: AppViewModel, onNavigate: (String) -> Unit) {
             "Hola, ${user.nombre.substringBefore(" ")}",
             "Resumen de ${resumen.titulo} · datos ficticios de demostración"
         )
+
+        WeatherCard()
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("Reportes del mes", "${resumen.total}", Modifier.weight(1f), icon = Icons.Filled.Inbox)
