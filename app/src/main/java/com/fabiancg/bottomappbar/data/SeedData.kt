@@ -109,6 +109,18 @@ object Users {
         _overrides.value = emptyList()
     }
 
+    fun resetPassword(email: String, nueva: String): Boolean {
+        val actual = all.firstOrNull { it.email.equals(email.trim(), ignoreCase = true) } ?: return false
+        val nuevo = actual.copy(passwordHash = Security.hash(actual.email, nueva))
+        if (actual.registrado) {
+            _registered.value = _registered.value.map { if (it.id == actual.id) nuevo else it }
+        } else {
+            _overrides.value = _overrides.value.filterNot { it.id == actual.id } + nuevo
+        }
+        StoreEvents.changed()
+        return true
+    }
+
     fun update(userId: Int, nombre: String, cargo: String, telefono: String): User? {
         val actual = byId(userId) ?: return null
         val nuevo = actual.copy(nombre = nombre.trim(), cargo = cargo.trim(), telefono = telefono.trim())

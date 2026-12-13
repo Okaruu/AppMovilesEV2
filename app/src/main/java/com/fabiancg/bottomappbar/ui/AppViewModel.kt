@@ -180,6 +180,16 @@ class AppViewModel : ViewModel() {
         return null
     }
 
+    fun checkRecoveryEmail(email: String): String? {
+        Validators.email(email)?.let { return it }
+        return if (Users.emailExists(email)) null else "No existe una cuenta con ese correo"
+    }
+
+    fun recoverPassword(email: String, password: String, confirm: String): String? {
+        Validators.nuevaPassword(password)?.let { return "Contraseña: $it" }
+        Validators.confirmacion(password, confirm)?.let { return it }
+        return if (Users.resetPassword(email, password)) null else "No se pudo cambiar la contraseña."
+    }
 
     fun requestInfo(ticketId: Int, mensaje: String): String? {
         val user = currentUser ?: return NO_SESSION
