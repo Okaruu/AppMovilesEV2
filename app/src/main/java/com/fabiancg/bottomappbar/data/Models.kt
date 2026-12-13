@@ -6,7 +6,9 @@ import java.security.MessageDigest
 enum class Role(val label: String) {
     SOLICITANTE("Funcionario"),
     ADMIN("Administrador (Encargado TI)"),
-    RESPONSABLE("Responsable de la solución")
+    RESPONSABLE("Responsable de la solución"),
+
+    DIRECTOR("Director")
 }
 
 data class User(

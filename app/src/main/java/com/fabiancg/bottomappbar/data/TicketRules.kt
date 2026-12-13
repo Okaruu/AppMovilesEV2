@@ -15,6 +15,7 @@ object TicketRules {
 
     fun canView(user: User, t: Ticket): Boolean = when (user.role) {
         Role.ADMIN -> true
+        Role.DIRECTOR ->true
         Role.SOLICITANTE -> t.solicitanteId == user.id
         Role.RESPONSABLE -> t.asignadoId == user.id
     }

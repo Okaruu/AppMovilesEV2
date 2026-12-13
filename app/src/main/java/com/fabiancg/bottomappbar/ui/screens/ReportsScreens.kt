@@ -106,6 +106,7 @@ fun ReportsScreen(vm: AppViewModel, onOpenTicket: (Int) -> Unit, onEdit: (Int) -
         Role.SOLICITANTE -> MisReportesScreen(vm, onOpenTicket, onEdit)
         Role.ADMIN -> AdminReportesScreen(vm, onOpenTicket)
         Role.RESPONSABLE -> AssignedTicketsScreen(vm, onOpenTicket)
+        Role.DIRECTOR -> AdminReportesScreen(vm, onOpenTicket)
     }
 }
 

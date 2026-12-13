@@ -138,10 +138,16 @@ fun AccountScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     Role.RESPONSABLE -> {
                         AccountLink(Icons.AutoMirrored.Filled.Assignment, "Tickets asignados", "Tu bandeja de trabajo") { onNavigate(Routes.REPORTS) }
                     }
+                    Role.DIRECTOR -> {
+                        AccountLink(Icons.AutoMirrored.Filled.Assignment, "Ver reportes", "Todos los reportes de la escuela") { onNavigate(Routes.REPORTS) }
+                        AccountLink(Icons.Filled.AdminPanelSettings, "Panel de resumen", "Resúmenes y PDF") { onNavigate(Routes.ADMIN_PANEL) }
+                    }
                 }
                 AccountLink(Icons.AutoMirrored.Filled.Logout, "Cerrar sesión", "Salir de esta cuenta", danger = true) { onNavigate(Routes.LOGOUT) }
             }
         }
+
+
 
         SectionCard("Datos de demostración") {
             Text(

@@ -183,6 +183,10 @@ fun AppDrawer(
         Role.RESPONSABLE -> listOf(
             DrawerEntry("Tickets asignados", Routes.REPORTS, Icons.AutoMirrored.Filled.Assignment)
         )
+        Role.DIRECTOR -> listOf(
+            DrawerEntry("Ver reportes", Routes.REPORTS, Icons.AutoMirrored.Filled.ViewList),
+            DrawerEntry("Panel de resumen", Routes.ADMIN_PANEL, Icons.Filled.AdminPanelSettings)
+        )
     }
 
     ModalDrawerSheet(

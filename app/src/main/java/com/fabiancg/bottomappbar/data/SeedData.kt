@@ -17,6 +17,7 @@ import com.fabiancg.bottomappbar.data.Prioridad.MEDIA
 import com.fabiancg.bottomappbar.data.Role.ADMIN
 import com.fabiancg.bottomappbar.data.Role.RESPONSABLE
 import com.fabiancg.bottomappbar.data.Role.SOLICITANTE
+import com.fabiancg.bottomappbar.data.Role.DIRECTOR
 import com.fabiancg.bottomappbar.data.TipoComentario.ACCION_REALIZADA
 import com.fabiancg.bottomappbar.data.TipoComentario.REQUIERE_MATERIAL
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,11 +48,11 @@ object Users {
         demo(6, "Carla Rojas", "Jefa de UTP · Administradora de la plataforma", "carla@demo.cl", ADMIN, "+56 9 5550 0106"),
         demo(7, "Paula Soto", "Educadora de Párvulos", "paula@demo.cl", SOLICITANTE, "+56 9 5550 0107"),
         demo(8, "Diego Fuentes", "Profesor de Educación Física", "diego@demo.cl", SOLICITANTE, "+56 9 5550 0108"),
-        demo(9, "Camila Reyes", "Encargada de Biblioteca (CRA)", "camila@demo.cl", SOLICITANTE, "+56 9 5550 0109")
+        demo(9, "Camila Reyes", "Encargada de Biblioteca (CRA)", "camila@demo.cl", SOLICITANTE, "+56 9 5550 0109"),
+        demo(10,"Patricia Delgado", "Directora", "patricia@demo.cl", DIRECTOR,"+56 9 5550 0109")
     )
 
-    val demoLogin: List<User> get() = listOf(1, 2, 3, 6, 4, 5).mapNotNull { id -> demo.firstOrNull { it.id == id } }
-
+    val demoLogin: List<User> get() = listOf(1, 2, 3, 6, 4, 5, 10).mapNotNull { id -> demo.firstOrNull { it.id == id } }
     private val _registered = MutableStateFlow<List<User>>(emptyList())
     val registered: StateFlow<List<User>> = _registered.asStateFlow()
 
