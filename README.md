@@ -28,6 +28,10 @@ y revisa estadísticas; el personal responsable actualiza el avance hasta cerrar
 - Formularios validados por campo con íconos de error/válido y mensajes de ayuda.
 - Animaciones: transiciones entre pantallas, contenido animado, barras de estadísticas, listas animadas.
 
+**Cuenta (todos los perfiles)**
+- **Editar perfil**: nombre, cargo y teléfono, con validación por campo. El correo no se puede cambiar porque es el identificador de acceso.
+- **Recuperar contraseña** desde el inicio de sesión (`¿Olvidaste tu contraseña?`). Es una **simulación**: no se envía correo ni código de verificación.
+
 **Funcionario**
 - Inicio con resumen de la app y creación de reporte en la misma página (pide login/registro al enviar).
 - **Prioridad automática**: se calcula según la subcategoría (ej. *Puertas y ventanas* → Media) y palabras clave de la descripción (ej. *vidrios rotos*, *cables pelados*, *inundación* → Alta). El funcionario puede subirla, no bajarla, y TI la confirma.
@@ -45,14 +49,20 @@ y revisa estadísticas; el personal responsable actualiza el avance hasta cerrar
 **Responsable de la solución**
 - Tickets asignados: iniciar trabajo, comentar, pedir materiales, adjuntar evidencia y marcar solucionado.
 
+**Director (solo lectura)**
+- Ve todos los reportes, el panel de resumen y los PDF.
+- No crea reportes, no asigna, no comenta ni cambia estados.
+
 ## Tecnologías y arquitectura
 
 - Kotlin + Jetpack Compose + **Material 3**
 - **MVVM**: `ui/screens` (vistas) → `AppViewModel` (estado) → repositorios con `StateFlow` (`data/`)
 - Navigation Compose
+- **Retrofit + Gson + OkHttp** para la comunicación con el backend (`ApiClient.kt`)
 - Persistencia local: `SharedPreferences` + JSON (`LocalStore.kt`)
-- Validaciones centralizadas en `Validators` (`data/Models.kt`) con pruebas unitarias (`ValidatorsTest`)
-- Motor de reglas de prioridad en `PriorityEngine` (`data/PriorityEngine.kt`) con pruebas (`PriorityEngineTest`)
+- Backend: microservicio **Spring Boot** con base de datos **SQLite** (`backend/`)
+- Validaciones centralizadas en `Validators` (`data/Models.kt`), separadas de la interfaz
+- Reglas de permisos por rol en `TicketRules` y motor de prioridad en `PriorityEngine`
 
 ```
 app/src/main/java/com/fabiancg/bottomappbar/
@@ -64,7 +74,32 @@ app/src/main/java/com/fabiancg/bottomappbar/
 │   ├── AppNavigation.kt
 │   └── AppViewModel.kt
 └── MainActivity.kt
+backend/          Microservicio Spring Boot (tickets) con SQLite
 ```
+
+## Sincronización con el backend
+
+- Los reportes se guardan primero en el teléfono, así la app funciona **sin conexión**.
+- Cada reporte queda marcado como *pendiente* hasta que el backend confirma la recepción.
+- Al **abrir la app** con conexión, se envían los pendientes y se descargan los tickets del servidor.
+- Un reporte creado sin conexión no se borra al sincronizar: se conserva y se reintenta el envío.
+- La sincronización ocurre al iniciar la app, no en el instante en que vuelve internet.
+- Usuarios, sesión y perfil se guardan solo en el teléfono.
+
+## Backend (Spring Boot)
+
+1. Abrir una terminal en la carpeta `backend/`.
+2. Crear la carpeta de la base de datos (Git no sube carpetas vacías): `mkdir data`
+3. Ejecutar: `.\mvnw.cmd spring-boot:run`
+4. Debe aparecer `Started BackendApplication`. Dejar la terminal abierta mientras se usa la app.
+5. Probar en el navegador: `http://localhost:8080/api/tickets`
+
+URL base que usa la app (`ApiClient.kt`):
+
+| Dónde corre la app | URL |
+|---|---|
+| Emulador de Android Studio | `http://10.0.2.2:8080/` |
+| Teléfono real (mismo WiFi que el PC) | `http://IP-DEL-PC:8080/` (ver con `ipconfig`, Dirección IPv4) |
 
 ## Recursos nativos
 
@@ -79,12 +114,13 @@ app/src/main/java/com/fabiancg/bottomappbar/
 
 Los archivos se guardan en el almacenamiento privado de la app y se comparten solo mediante `FileProvider`.
 
-## Cómo ejecutar
+## Cómo ejecutar la app
 
 1. Clonar el repositorio y abrir la carpeta en **Android Studio**.
 2. Esperar la sincronización de Gradle.
-3. Ejecutar en un emulador o teléfono con **Android 13 (API 33) o superior**.
-4. Ingresar con una cuenta de demostración (contraseña `1234`):
+3. (Opcional, para sincronizar tickets) Levantar el backend como se indica arriba.
+4. Ejecutar en un emulador o teléfono con **Android 13 (API 33) o superior**.
+5. Ingresar con una cuenta de demostración (contraseña `1234`):
 
 | Correo | Perfil |
 |---|---|
@@ -94,10 +130,18 @@ Los archivos se guardan en el almacenamiento privado de la app y se comparten so
 | carla@demo.cl | Administradora |
 | jorge@demo.cl | Responsable |
 | marta@demo.cl | Responsable |
+| patricia@demo.cl | Director (solo lectura) |
 
-Para volver a los datos iniciales: **Cuenta → Restablecer datos de demostración**.
+Para volver a los datos iniciales: **Restablecer datos de demostración** (pantalla de inicio de sesión).
 
 ## Pruebas
 
-Pruebas unitarias en `app/src/test/.../ValidatorsTest.kt` y `PriorityEngineTest.kt`
-(Android Studio: clic en el ícono ▶ junto a la clase, o `./gradlew test`).
+29 pruebas unitarias en `app/src/test/`: `ValidatorsTest`, `PriorityEngineTest` y `ModelosNegocioTest`.
+
+- Android Studio: clic derecho sobre la carpeta `test` → **Run Tests**.
+- Terminal: `.\gradlew.bat testDebugUnitTest`
+
+## APK firmado
+
+- Se genera en Android Studio: **Build → Generate Signed App Bundle / APK → APK → release**.
+- El keystore (`.jks`) y sus contraseñas **no** se incluyen en el repositorio.
