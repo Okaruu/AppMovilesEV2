@@ -169,6 +169,18 @@ class AppViewModel : ViewModel() {
         return TicketRepository.updateByFuncionario(user, ticketId, detalle, gravedad, fotos)
     }
 
+    fun updateProfile(nombre: String, cargo: String, telefono: String): String? {
+        val user = currentUser ?: return NO_SESSION
+        Validators.nombre(nombre)?.let { return "Nombre: $it" }
+        Validators.cargo(cargo)?.let { return it }
+        Validators.telefono(telefono)?.let { return "Teléfono: $it" }
+        val actualizado = Users.update(user.id, nombre, cargo, Validators.formatTelefono(telefono))
+            ?: return "No se pudo guardar el perfil."
+        currentUser = actualizado
+        return null
+    }
+
+
     fun requestInfo(ticketId: Int, mensaje: String): String? {
         val user = currentUser ?: return NO_SESSION
         return TicketRepository.requestInfo(user, ticketId, mensaje)

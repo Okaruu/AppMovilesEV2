@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AdminPanelSettings
@@ -53,8 +54,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Work
+import androidx.compose.material3.AlertDialog
 import com.fabiancg.bottomappbar.data.Notificacion
 import com.fabiancg.bottomappbar.data.Role
+import com.fabiancg.bottomappbar.data.User
+import com.fabiancg.bottomappbar.data.Validators
 import com.fabiancg.bottomappbar.data.TipoNotificacion
 import com.fabiancg.bottomappbar.ui.AppViewModel
 import com.fabiancg.bottomappbar.ui.Routes
@@ -62,9 +68,11 @@ import com.fabiancg.bottomappbar.ui.components.AuthRequired
 import com.fabiancg.bottomappbar.ui.components.Avatar
 import com.fabiancg.bottomappbar.ui.components.ConfirmDialog
 import com.fabiancg.bottomappbar.ui.components.EmptyState
+import com.fabiancg.bottomappbar.ui.components.FieldMessage
 import com.fabiancg.bottomappbar.ui.components.PageHeader
 import com.fabiancg.bottomappbar.ui.components.SectionCard
 import com.fabiancg.bottomappbar.ui.components.formatDate
+import com.fabiancg.bottomappbar.ui.components.ValidatedTextField
 import com.fabiancg.bottomappbar.ui.theme.MpazGold
 import com.fabiancg.bottomappbar.ui.theme.MpazGoldLight
 import com.fabiancg.bottomappbar.ui.theme.MpazGoldOnDark
@@ -75,7 +83,8 @@ import com.fabiancg.bottomappbar.ui.theme.MpazNavy
 fun AccountScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val user = vm.currentUser
     val context = LocalContext.current
-    var confirmarReset by rememberSaveable { mutableStateOf(false) }
+    var confirmarReset by rememberSaveable { mutableStateOf(false)
+    }
 
     Column(
         Modifier
@@ -123,7 +132,11 @@ fun AccountScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 }
             }
 
+            var editando by rememberSaveable { mutableStateOf(false) }
+
+
             SectionCard("Opciones") {
+                AccountLink(Icons.Filled.Edit, "Editar perfil", "Nombre, cargo y teléfono") { editando = true }
                 AccountLink(Icons.Filled.Folder, "Mis documentos", "Cargar, ver y eliminar PDF o Word") { onNavigate(Routes.DOCUMENTS) }
                 AccountLink(Icons.Filled.Notifications, "Notificaciones", "Avisos de reportes y mensajes") { onNavigate(Routes.NOTIFICATIONS) }
                 when (user.role) {
@@ -145,6 +158,7 @@ fun AccountScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 }
                 AccountLink(Icons.AutoMirrored.Filled.Logout, "Cerrar sesión", "Salir de esta cuenta", danger = true) { onNavigate(Routes.LOGOUT) }
             }
+            if (editando) EditProfileDialog(vm, user) { editando = false }
         }
 
 
@@ -262,4 +276,59 @@ fun NotificationsScreen(
             }
         }
     }
+}
+
+@Composable
+fun EditProfileDialog(vm: AppViewModel, user: User, onDismiss: () -> Unit) {
+    var nombre by rememberSaveable { mutableStateOf(user.nombre) }
+    var cargo by rememberSaveable { mutableStateOf(user.cargo) }
+    var telefono by rememberSaveable { mutableStateOf(user.telefono) }
+    var intento by rememberSaveable { mutableStateOf(false) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Editar perfil") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Correo: ${user.email} (no se puede cambiar)",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                ValidatedTextField(
+                    value = nombre,
+                    onValueChange = { nombre = it.take(60) },
+                    label = "Nombre *",
+                    error = Validators.nombre(nombre),
+                    showError = intento || nombre != user.nombre,
+                    leadingIcon = Icons.Filled.Person
+                )
+                ValidatedTextField(
+                    value = cargo,
+                    onValueChange = { cargo = it.take(60) },
+                    label = "Cargo *",
+                    error = Validators.cargo(cargo),
+                    showError = intento || cargo != user.cargo,
+                    leadingIcon = Icons.Filled.Work
+                )
+                ValidatedTextField(
+                    value = telefono,
+                    onValueChange = { telefono = it.take(20) },
+                    label = "Teléfono *",
+                    error = Validators.telefono(telefono),
+                    showError = intento || telefono != user.telefono,
+                    leadingIcon = Icons.Filled.Phone
+                )
+                error?.let { FieldMessage(error = it, helper = null) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                intento = true
+                val r = vm.updateProfile(nombre, cargo, telefono)
+                if (r == null) onDismiss() else error = r
+            }) { Text("Guardar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
 }

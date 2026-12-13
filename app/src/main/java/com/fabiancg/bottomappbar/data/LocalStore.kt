@@ -60,6 +60,7 @@ object LocalStore {
             root.put("notificaciones", JSONArray().apply { MessageRepository.notificaciones.value.forEach { put(notifToJson(it)) } })
             root.put("contactos", JSONArray().apply { MessageRepository.contactos.value.forEach { put(contactoToJson(it)) } })
             root.put("documentos", JSONArray().apply { DocumentRepository.documentos.value.forEach { put(docToJson(it)) } })
+            root.put("overrides", JSONArray().apply { Users.overrides.value.forEach { put(userToJson(it)) } })
             p.edit().putString(KEY_STATE, root.toString()).apply()
         } catch (e: JSONException) {
         }
@@ -69,6 +70,7 @@ object LocalStore {
         try {
             val root = JSONObject(raw)
             Users.restore(root.optJSONArray("users").mapObjects { jsonToUser(it) })
+            Users.restoreOverrides(root.optJSONArray("overrides").mapObjects { jsonToUser(it) })
             TicketRepository.restore(root.optJSONArray("tickets").mapObjects { jsonToTicket(it) })
             MessageRepository.restore(
                 root.optJSONArray("conversaciones").mapObjects { jsonToConv(it) },
@@ -126,11 +128,13 @@ object LocalStore {
     private fun userToJson(u: User) = JSONObject()
         .put("id", u.id).put("nombre", u.nombre).put("cargo", u.cargo).put("email", u.email)
         .put("hash", u.passwordHash).put("role", u.role.name).put("tel", u.telefono)
+        .put("reg", u.registrado)
 
     private fun jsonToUser(o: JSONObject) = User(
         id = o.getInt("id"), nombre = o.getString("nombre"), cargo = o.getString("cargo"),
         email = o.getString("email"), passwordHash = o.getString("hash"),
-        role = Role.valueOf(o.getString("role")), telefono = o.optString("tel", ""), registrado = true
+        role = Role.valueOf(o.getString("role")), telefono = o.optString("tel", ""),
+        registrado = o.optBoolean("reg", true)
     )
 
 

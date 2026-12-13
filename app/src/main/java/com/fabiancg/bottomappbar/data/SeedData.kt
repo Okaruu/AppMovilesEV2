@@ -52,12 +52,20 @@ object Users {
         demo(10,"Patricia Delgado", "Directora", "patricia@demo.cl", DIRECTOR,"+56 9 5550 0109")
     )
 
-    val demoLogin: List<User> get() = listOf(1, 2, 3, 6, 4, 5, 10).mapNotNull { id -> demo.firstOrNull { it.id == id } }
+    val demoLogin: List<User> get() = listOf(1, 2, 3, 6, 4, 5, 10).mapNotNull { id -> byId(id) }
     private val _registered = MutableStateFlow<List<User>>(emptyList())
+
+    fun restoreOverrides(list: List<User>) { _overrides.value = list }
+
     val registered: StateFlow<List<User>> = _registered.asStateFlow()
+    private val _overrides = MutableStateFlow<List<User>>(emptyList())
+    val overrides: StateFlow<List<User>> = _overrides.asStateFlow()
 
-    val all: List<User> get() = demo + _registered.value
-
+    val all: List<User>
+        get() {
+            val cambios = _overrides.value.associateBy { it.id }
+            return demo.map { cambios[it.id] ?: it } + _registered.value
+        }
     fun byId(id: Int?): User? = all.firstOrNull { it.id == id }
     fun nameOf(id: Int?): String = byId(id)?.nombre ?: "—"
 
@@ -98,6 +106,19 @@ object Users {
 
     fun reset() {
         _registered.value = emptyList()
+        _overrides.value = emptyList()
+    }
+
+    fun update(userId: Int, nombre: String, cargo: String, telefono: String): User? {
+        val actual = byId(userId) ?: return null
+        val nuevo = actual.copy(nombre = nombre.trim(), cargo = cargo.trim(), telefono = telefono.trim())
+        if (actual.registrado) {
+            _registered.value = _registered.value.map { if (it.id == userId) nuevo else it }
+        } else {
+            _overrides.value = _overrides.value.filterNot { it.id == userId } + nuevo
+        }
+        StoreEvents.changed()
+        return nuevo
     }
 }
 
